@@ -1,0 +1,115 @@
+<div class="interview-container" *ngIf="state.phase() === 'interviewing'">
+      <div class="interview-header">
+        <button class="back-btn" (click)="goHome()">← Back</button>
+        <div class="session-info">
+          <span class="stacks-label">
+            <span *ngFor="let s of state.selectedStacks(); let last = last">
+              {{ s }}<span *ngIf="!last">, </span>
+            </span>
+          </span>
+        </div>
+        <div class="timer-display" [class.warning]="elapsedSeconds > 1800">
+          {{ formatTime(elapsedSeconds) }}
+        </div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" [style.width.%]="progressPct"></div>
+      </div>
+
+      <div class="question-nav">
+        <button
+          *ngFor="let q of state.questions(); let i = index"
+          class="nav-dot"
+          [class.current]="i === state.currentQuestionIndex()"
+          [class.answered]="hasAnswer(q.id)"
+          (click)="state.jumpToQuestion(i)"
+          [title]="'Q' + (i + 1) + ': ' + q.difficulty"
+        >
+          {{ i + 1 }}
+        </button>
+      </div>
+
+      <div class="question-card" *ngIf="state.currentQuestion() as q">
+        <div class="question-meta">
+          <span class="q-counter">Question {{ state.currentQuestionIndex() + 1 }} of {{ state.questions().length }}</span>
+          <span class="diff-badge" [class]="'diff-' + q.difficulty.toLowerCase()">{{ q.difficulty }}</span>
+          <span class="category-badge">{{ q.category }}</span>
+        </div>
+
+        <div class="question-text">{{ q.question_text }}</div>
+
+        <div class="answer-area">
+          <label class="answer-label">Your Answer</label>
+          <textarea
+            class="answer-input"
+            [placeholder]="getPlaceholder(q.difficulty)"
+            [value]="state.answers()[q.id] || ''"
+            (input)="onAnswerChange(q.id, $event)"
+            rows="8"
+          ></textarea>
+          <div class="answer-stats">
+            <span class="word-count">{{ getWordCount(state.answers()[q.id]) }} words</span>
+            <span class="answer-hint" *ngIf="getWordCount(state.answers()[q.id]) < 30">
+              Tip: Aim for at least 50-100 words — be specific and use examples
+            </span>
+          </div>
+        </div>
+
+        <div class="question-actions">
+          <button
+            class="nav-btn secondary"
+            (click)="state.navigateQuestion('prev')"
+            [disabled]="state.currentQuestionIndex() === 0"
+          >
+            ← Previous
+          </button>
+
+          <button
+            *ngIf="state.currentQuestionIndex() < state.questions().length - 1"
+            class="nav-btn primary"
+            (click)="state.navigateQuestion('next')"
+          >
+            Next Question →
+          </button>
+
+          <button
+            *ngIf="state.currentQuestionIndex() === state.questions().length - 1"
+            class="submit-btn"
+            (click)="submitInterview()"
+            [disabled]="state.isLoading()"
+          >
+            <span *ngIf="!state.isLoading()">Submit for Review ✓</span>
+            <span *ngIf="state.isLoading()">Evaluating answers...</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="answered-summary">
+        <span>{{ state.answeredCount() }} of {{ state.questions().length }} answered</span>
+        <button
+          class="submit-early-btn"
+          *ngIf="state.answeredCount() > 0"
+          (click)="submitInterview()"
+          [disabled]="state.isLoading()"
+        >
+          {{ state.isLoading() ? 'Evaluating...' : 'Submit All Answers' }}
+        </button>
+      </div>
+
+      <div class="error-msg" *ngIf="state.error()">{{ state.error() }}</div>
+    </div>
+
+    <div class="evaluating-screen" *ngIf="state.phase() === 'evaluating'">
+      <div class="eval-card">
+        <div class="eval-spinner"></div>
+        <h2>Analyzing your answers...</h2>
+        <p>The AI is reviewing each response in depth.<br>This may take a moment.</p>
+        <div class="eval-steps">
+          <div class="eval-step active">Parsing your answers</div>
+          <div class="eval-step">Evaluating technical accuracy</div>
+          <div class="eval-step">Generating detailed feedback</div>
+          <div class="eval-step">Computing scores</div>
+        </div>
+      </div>
+    </div>

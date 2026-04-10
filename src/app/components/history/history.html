@@ -1,0 +1,97 @@
+<div class="history-container">
+      <div class="history-header">
+        <button class="back-btn" (click)="goHome()">← Home</button>
+        <h1 class="page-title">Session History</h1>
+        <div class="header-actions" *ngIf="selectedIds().length === 2">
+          <button class="compare-btn" (click)="compareSelected()">
+            Compare Selected Sessions →
+          </button>
+        </div>
+      </div>
+
+      <div class="loading-state" *ngIf="loading()">
+        <div class="spinner"></div>
+        <p>Loading your sessions...</p>
+      </div>
+
+      <div class="empty-state" *ngIf="!loading() && sessions().length === 0">
+        <div class="empty-icon">🎯</div>
+        <h2>No sessions yet</h2>
+        <p>Complete your first mock interview to see results here.</p>
+        <button class="start-btn" (click)="goHome()">Start Interview</button>
+      </div>
+
+      <div class="sessions-grid" *ngIf="!loading() && sessions().length > 0">
+        <div class="compare-hint" *ngIf="sessions().length >= 2">
+          <span>Select any 2 sessions to compare them side by side</span>
+          <span *ngIf="selectedIds().length > 0" class="selected-count">{{ selectedIds().length }}/2 selected</span>
+        </div>
+
+        <div
+          class="session-card"
+          *ngFor="let session of sessions()"
+          [class.selected]="selectedIds().includes(session.id)"
+          (click)="toggleSelect(session.id)"
+        >
+          <div class="card-select-indicator">
+            <div class="select-circle">
+              <span *ngIf="selectedIds().includes(session.id)">✓</span>
+            </div>
+          </div>
+
+          <div class="card-score" [class]="getScoreClass(session.overall_score || 0)">
+            {{ session.overall_score?.toFixed(1) || '—' }}
+          </div>
+
+          <div class="card-body">
+            <div class="card-stacks">
+              <span class="stack-tag" *ngFor="let s of session.tech_stacks">{{ s }}</span>
+            </div>
+            <div class="card-topic" *ngIf="session.custom_topic">
+              "{{ session.custom_topic }}"
+            </div>
+            <div class="card-meta">
+              <span>{{ session.total_questions }} questions</span>
+              <span>·</span>
+              <span>{{ formatDate(session.created_at) }}</span>
+            </div>
+          </div>
+
+          <div class="card-actions" (click)="$event.stopPropagation()">
+            <button class="view-btn" (click)="viewSession(session.id)">View Results →</button>
+          </div>
+
+          <div class="score-bar">
+            <div
+              class="score-bar-fill"
+              [style.width.%]="(session.overall_score || 0) * 10"
+              [class]="getScoreClass(session.overall_score || 0)"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-panel" *ngIf="!loading() && sessions().length >= 2">
+        <h3 class="stats-title">Your Progress</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-val">{{ sessions().length }}</span>
+            <span class="stat-label">Total Sessions</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">{{ getAvgScore() }}</span>
+            <span class="stat-label">Average Score</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">{{ getBestScore() }}</span>
+            <span class="stat-label">Best Score</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val trend" [class.up]="getTrend() > 0" [class.down]="getTrend() < 0">
+              {{ getTrend() > 0 ? '↑' : getTrend() < 0 ? '↓' : '→' }} {{ Math.abs(getTrend()).toFixed(1) }}
+            </span>
+            <span class="stat-label">Recent Trend</span>
+          </div>
+        </div>
+      </div>
+    </div>

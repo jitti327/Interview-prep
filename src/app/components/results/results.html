@@ -1,0 +1,112 @@
+<div class="results-container" *ngIf="!loading() && sessionData()">
+      <div class="results-header">
+        <button class="back-btn" (click)="goHome()">← New Session</button>
+        <button class="history-btn" (click)="goHistory()">📊 All Sessions</button>
+      </div>
+
+      <div class="score-hero">
+        <div class="score-ring" [style]="getScoreRingStyle()">
+          <div class="score-inner">
+            <span class="score-value">{{ getScore() }}</span>
+            <span class="score-max">/10</span>
+          </div>
+        </div>
+        <div class="score-info">
+          <h1 class="score-title">{{ getScoreLabel() }}</h1>
+          <p class="score-sub">{{ getScoreMessage() }}</p>
+          <div class="session-tags">
+            <span class="stag" *ngFor="let s of sessionData()!.session.tech_stacks">{{ s }}</span>
+          </div>
+          <div class="score-meta">
+            <span>{{ sessionData()!.questions.length }} questions</span>
+            <span>·</span>
+            <span>{{ formatDate(sessionData()!.session.created_at) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-breakdown">
+        <div class="breakdown-item" *ngFor="let q of sessionData()!.questions">
+          <div class="breakdown-dot" [class]="getScoreClass(q.score || 0)"></div>
+          <span class="breakdown-label">Q{{ q.question_index + 1 }}</span>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar" [style.width.%]="(q.score || 0) * 10" [class]="getScoreClass(q.score || 0)"></div>
+          </div>
+          <span class="breakdown-score">{{ q.score?.toFixed(1) }}</span>
+        </div>
+      </div>
+
+      <div class="questions-list">
+        <div
+          class="question-result"
+          *ngFor="let q of sessionData()!.questions; let i = index"
+        >
+          <div class="qr-header" (click)="toggleExpand(q.id)">
+            <div class="qr-left">
+              <div class="qr-num">{{ i + 1 }}</div>
+              <div class="qr-info">
+                <span class="qr-category">{{ q.category }}</span>
+                <span class="diff-badge" [class]="'diff-' + q.difficulty.toLowerCase()">{{ q.difficulty }}</span>
+              </div>
+            </div>
+            <div class="qr-right">
+              <div class="qr-score" [class]="getScoreClass(q.score || 0)">
+                {{ q.score?.toFixed(1) }}/10
+              </div>
+              <span class="expand-icon">{{ expanded().has(q.id) ? '▲' : '▼' }}</span>
+            </div>
+          </div>
+
+          <div class="qr-body" [class.visible]="expanded().has(q.id)">
+            <div class="qr-question">{{ q.question_text }}</div>
+
+            <div class="qr-answer-section">
+              <div class="section-label">Your Answer</div>
+              <div class="qr-answer" [class.empty]="!q.user_answer?.trim()">
+                {{ q.user_answer?.trim() || 'No answer provided' }}
+              </div>
+            </div>
+
+            <div class="feedback-grid">
+              <div class="feedback-box strengths" *ngIf="q.feedback_strengths?.length">
+                <div class="fb-title">✓ Strengths</div>
+                <ul>
+                  <li *ngFor="let s of q.feedback_strengths">{{ s }}</li>
+                </ul>
+              </div>
+              <div class="feedback-box improvements">
+                <div class="fb-title">↑ Must Improve</div>
+                <ul>
+                  <li *ngFor="let imp of q.feedback_improvements">{{ imp }}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ideal-answer" *ngIf="q.ideal_answer">
+              <div class="section-label">What a 10/10 Answer Covers</div>
+              <p>{{ q.ideal_answer }}</p>
+            </div>
+
+            <div class="overall-comment" *ngIf="q.overall_comment">
+              <span class="comment-icon">💬</span>
+              <em>{{ q.overall_comment }}</em>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn primary" (click)="startNew()">Start New Session</button>
+        <button class="action-btn secondary" (click)="goHistory()">View History & Compare</button>
+      </div>
+    </div>
+
+    <div class="loading-screen" *ngIf="loading()">
+      <div class="spinner"></div>
+      <p>Loading results...</p>
+    </div>
+
+    <div class="error-screen" *ngIf="!loading() && error()">
+      <p>{{ error() }}</p>
+      <button (click)="goHome()">Go Home</button>
+    </div>

@@ -1,0 +1,158 @@
+<div class="comparison-container" *ngIf="!loading() && sessionA() && sessionB()">
+      <div class="comp-header">
+        <button class="back-btn" (click)="goBack()">← Back to History</button>
+        <h1 class="page-title">Session Comparison</h1>
+      </div>
+
+      <div class="comp-score-banner">
+        <div class="comp-session" [class]="getWinnerClass('a')">
+          <div class="comp-label">Session A</div>
+          <div class="comp-date">{{ formatDate(sessionA()!.session.created_at) }}</div>
+          <div class="comp-score" [class]="getScoreClass(sessionA()!.session.overall_score || 0)">
+            {{ sessionA()!.session.overall_score?.toFixed(1) }}/10
+          </div>
+          <div class="comp-stacks">
+            <span *ngFor="let s of sessionA()!.session.tech_stacks" class="stag">{{ s }}</span>
+          </div>
+          <div class="comp-q-count">{{ sessionA()!.session.total_questions }} questions</div>
+        </div>
+
+        <div class="vs-divider">
+          <div class="vs-label">VS</div>
+          <div class="improvement-badge" [class.positive]="improvement() > 0" [class.negative]="improvement() < 0">
+            <span *ngIf="improvement() > 0">+{{ improvement().toFixed(1) }} improvement</span>
+            <span *ngIf="improvement() < 0">{{ improvement().toFixed(1) }} regression</span>
+            <span *ngIf="improvement() === 0">No change</span>
+          </div>
+        </div>
+
+        <div class="comp-session" [class]="getWinnerClass('b')">
+          <div class="comp-label">Session B</div>
+          <div class="comp-date">{{ formatDate(sessionB()!.session.created_at) }}</div>
+          <div class="comp-score" [class]="getScoreClass(sessionB()!.session.overall_score || 0)">
+            {{ sessionB()!.session.overall_score?.toFixed(1) }}/10
+          </div>
+          <div class="comp-stacks">
+            <span *ngFor="let s of sessionB()!.session.tech_stacks" class="stag">{{ s }}</span>
+          </div>
+          <div class="comp-q-count">{{ sessionB()!.session.total_questions }} questions</div>
+        </div>
+      </div>
+
+      <div class="section-title-row">
+        <h2 class="section-title">Category Performance</h2>
+      </div>
+
+      <div class="category-comparison">
+        <div class="cat-row" *ngFor="let cat of categories()">
+          <div class="cat-name">{{ cat.name }}</div>
+          <div class="cat-bars">
+            <div class="cat-bar-wrap a">
+              <div class="cat-bar-fill a" [style.width.%]="(cat.scoreA / 10) * 100"></div>
+              <span class="cat-score">{{ cat.scoreA.toFixed(1) }}</span>
+            </div>
+            <div class="cat-bar-wrap b">
+              <div class="cat-bar-fill b" [style.width.%]="(cat.scoreB / 10) * 100"></div>
+              <span class="cat-score">{{ cat.scoreB.toFixed(1) }}</span>
+            </div>
+          </div>
+          <div class="cat-delta" [class.pos]="cat.scoreB - cat.scoreA > 0" [class.neg]="cat.scoreB - cat.scoreA < 0">
+            {{ cat.scoreB - cat.scoreA > 0 ? '+' : '' }}{{ (cat.scoreB - cat.scoreA).toFixed(1) }}
+          </div>
+        </div>
+      </div>
+
+      <div class="side-by-side-section">
+        <h2 class="section-title">Question by Question</h2>
+        <p class="section-desc">Comparing each question's performance between the two sessions</p>
+
+        <div class="question-compare-grid">
+          <div class="qc-column">
+            <div class="qc-col-header">Session A · {{ formatDate(sessionA()!.session.created_at) }}</div>
+            <div
+              class="qc-item"
+              *ngFor="let q of sessionA()!.questions"
+            >
+              <div class="qci-header">
+                <span class="qci-num">Q{{ q.question_index + 1 }}</span>
+                <span class="diff-badge" [class]="'diff-' + q.difficulty.toLowerCase()">{{ q.difficulty }}</span>
+                <span class="qci-score" [class]="getScoreClass(q.score || 0)">{{ q.score?.toFixed(1) }}</span>
+              </div>
+              <div class="qci-question">{{ q.question_text }}</div>
+              <div class="qci-answer">{{ q.user_answer || 'No answer' }}</div>
+              <div class="qci-feedback" *ngIf="q.overall_comment">{{ q.overall_comment }}</div>
+            </div>
+          </div>
+
+          <div class="qc-divider"></div>
+
+          <div class="qc-column">
+            <div class="qc-col-header">Session B · {{ formatDate(sessionB()!.session.created_at) }}</div>
+            <div
+              class="qc-item"
+              *ngFor="let q of sessionB()!.questions"
+            >
+              <div class="qci-header">
+                <span class="qci-num">Q{{ q.question_index + 1 }}</span>
+                <span class="diff-badge" [class]="'diff-' + q.difficulty.toLowerCase()">{{ q.difficulty }}</span>
+                <span class="qci-score" [class]="getScoreClass(q.score || 0)">{{ q.score?.toFixed(1) }}</span>
+              </div>
+              <div class="qci-question">{{ q.question_text }}</div>
+              <div class="qci-answer">{{ q.user_answer || 'No answer' }}</div>
+              <div class="qci-feedback" *ngIf="q.overall_comment">{{ q.overall_comment }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="insights-panel">
+        <h2 class="section-title">Key Insights</h2>
+        <div class="insights-grid">
+          <div class="insight-card positive" *ngIf="improvement() > 0">
+            <div class="insight-icon">📈</div>
+            <div class="insight-title">Score Improved</div>
+            <div class="insight-body">
+              You improved by <strong>{{ improvement().toFixed(1) }} points</strong> between sessions.
+              Keep building on this momentum!
+            </div>
+          </div>
+          <div class="insight-card negative" *ngIf="improvement() < 0">
+            <div class="insight-icon">📉</div>
+            <div class="insight-title">Score Declined</div>
+            <div class="insight-body">
+              Your score dropped by <strong>{{ Math.abs(improvement()).toFixed(1) }} points</strong>.
+              Review the improvement areas and practice more.
+            </div>
+          </div>
+          <div class="insight-card neutral" *ngIf="improvement() === 0">
+            <div class="insight-icon">➡️</div>
+            <div class="insight-title">Same Score</div>
+            <div class="insight-body">Your performance stayed consistent. Push for improvement!</div>
+          </div>
+          <div class="insight-card info">
+            <div class="insight-icon">🎯</div>
+            <div class="insight-title">Best Category</div>
+            <div class="insight-body">
+              <strong>{{ getBestCategory() }}</strong> — keep leveraging this strength.
+            </div>
+          </div>
+          <div class="insight-card warning">
+            <div class="insight-icon">⚡</div>
+            <div class="insight-title">Focus Area</div>
+            <div class="insight-body">
+              <strong>{{ getWeakestCategory() }}</strong> — this needs the most attention.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn primary" (click)="goHome()">Start New Session</button>
+        <button class="action-btn secondary" (click)="goBack()">Back to History</button>
+      </div>
+    </div>
+
+    <div class="loading-screen" *ngIf="loading()">
+      <div class="spinner"></div>
+      <p>Loading comparison...</p>
+    </div>

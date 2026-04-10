@@ -1,0 +1,87 @@
+<div class="home-container">
+      <header class="hero">
+        <div class="hero-badge">AI-Powered</div>
+        <h1 class="hero-title">Mock Interview<br><span class="hero-accent">Grill Session</span></h1>
+        <p class="hero-sub">Sharp questions. Brutal feedback. Real growth.</p>
+      </header>
+
+      <div class="setup-card">
+        <section class="section">
+          <h2 class="section-title">
+            <span class="step-num">01</span>
+            Select Tech Stacks
+          </h2>
+          <p class="section-desc">Choose the technologies you want to be interviewed on</p>
+          <div class="stacks-grid">
+            <button
+              *ngFor="let stack of techStacks"
+              class="stack-btn"
+              [class.selected]="isSelected(stack.id)"
+              (click)="toggleStack(stack.id)"
+            >
+              <span class="stack-icon">{{ stack.icon }}</span>
+              <span class="stack-name">{{ stack.name }}</span>
+              <span class="stack-category">{{ stack.category }}</span>
+              <span class="check-mark" *ngIf="isSelected(stack.id)">✓</span>
+            </button>
+          </div>
+          <div class="selected-tags" *ngIf="state.selectedStacks().length > 0">
+            <span class="tag" *ngFor="let s of state.selectedStacks()">{{ s }}</span>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title">
+            <span class="step-num">02</span>
+            Customize (Optional)
+          </h2>
+          <p class="section-desc">Add a specific topic or focus area</p>
+          <input
+            class="input-field"
+            type="text"
+            placeholder="e.g. React performance optimization, Node.js event loop..."
+            [(ngModel)]="customTopicValue"
+            (ngModelChange)="state.customTopic.set($event)"
+          />
+        </section>
+
+        <section class="section">
+          <h2 class="section-title">
+            <span class="step-num">03</span>
+            Number of Questions
+          </h2>
+          <div class="count-options">
+            <button
+              *ngFor="let n of questionCounts"
+              class="count-btn"
+              [class.active]="state.questionCount() === n"
+              (click)="state.questionCount.set(n)"
+            >
+              {{ n }}
+              <span class="count-label">{{ getCountLabel(n) }}</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="start-section">
+          <div class="validation-msg" *ngIf="state.selectedStacks().length === 0">
+            Select at least one tech stack to begin
+          </div>
+          <button
+            class="start-btn"
+            [disabled]="state.selectedStacks().length === 0 || state.isLoading()"
+            (click)="startInterview()"
+          >
+            <span *ngIf="!state.isLoading()">Start Grill Session →</span>
+            <span *ngIf="state.isLoading()" class="loading-spinner">Generating questions...</span>
+          </button>
+          <div class="error-msg" *ngIf="state.error()">{{ state.error() }}</div>
+        </div>
+      </div>
+
+      <div class="history-hint" (click)="goToHistory()">
+        <span class="hist-icon">📊</span>
+        View Past Sessions & Compare Results
+        <span class="hist-arrow">→</span>
+      </div>
+    </div>
